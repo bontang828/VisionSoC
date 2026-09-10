@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>BONSAI · Conference player</title>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="chapters.js"></script>
+  <script defer src="player-core.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><img src="assets/icon.svg" alt="" width="34" height="34"><div><strong>BONSAI</strong><span>Conference player</span></div></div>
+    <div class="header-right"><span class="offline"><i></i>Local video · Offline ready</span><span class="conference">ECCV 2026</span><button id="toggle-library" class="quiet" aria-expanded="true" aria-controls="section-library">Hide sections</button><button id="help" class="quiet" aria-label="Keyboard shortcuts">?</button></div>
+  </header>
+  <main>
+    <section class="presenter" aria-label="Video player">
+      <div class="section-heading"><span class="eyebrow">A 2D RISC-V vision processor</span><button id="stage" class="quiet">Stage mode <span class="key">F</span></button></div>
+      <div id="player-shell" class="player-shell">
+        <video id="video" preload="auto" playsinline poster="assets/01.jpg" aria-label="BONSAI demonstration video"></video>
+        <button id="video-overlay" class="video-overlay" aria-label="Play video"><span>▶</span></button>
+        <div class="stage-bar"><button id="stage-back">Previous</button><button id="stage-play">Play</button><button id="stage-replay">Replay</button><span id="stage-title">Introducing BONSAI</span><button id="stage-next">Next</button><button id="stage-exit">Exit stage</button></div>
+      </div>
+      <div class="now-row"><div><div class="eyebrow" id="play-mode">Ready · Single section</div><h1 id="now-title">Introducing BONSAI</h1><p id="now-description">A 2D RISC-V vision processor.</p></div><span id="chapter-number" class="chapter-number">01 / 20</span></div>
+      <div class="seek-row"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position in current section"><span id="section-duration">0:08</span></div>
+      <div class="transport">
+        <div class="transport-left"><button id="previous" aria-label="Previous section" title="Previous section (P)">⏮</button><button id="play" class="primary">▶ Play</button><button id="replay" title="Replay current section (R)">↺ Replay</button><button id="next" aria-label="Next section" title="Next section (N)">⏭</button></div>
+        <div class="transport-right"><button id="mute" class="quiet" aria-pressed="false">Sound on</button><input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume"><button id="fullscreen" class="quiet" title="Video full screen">⛶ Full screen</button></div>
+      </div>
+      <div class="play-options"><label><input id="repeat" type="checkbox"> Repeat <span id="repeat-target">section</span></label><label>Section speed <select id="speed" title="Saved for the current section"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><span id="absolute-time">Video 0:00 / 6:04</span></div>
+      <div id="notice" class="notice" role="status" aria-live="polite">Choose a section to play, or check several to build your own sequence.</div>
+      <details id="clip-editor" class="clip-editor"><summary>Make a custom clip <span>Choose any start and end point</span></summary><div class="clip-fields"><label class="clip-name">Clip name<input id="clip-name" type="text" maxlength="80" placeholder="e.g. Optical flow close-up"></label><label>Start <input id="clip-start" type="text" value="0:00.000" inputmode="decimal" aria-describedby="time-hint"></label><button id="mark-in" class="quiet">Set start here</button><label>End <input id="clip-end" type="text" value="0:07.583" inputmode="decimal" aria-describedby="time-hint"></label><button id="mark-out" class="quiet">Set end here</button><button id="save-clip" class="primary">Save clip</button></div><p id="time-hint">Use m:ss or seconds, with optional decimals. Saved clips appear below the original sections.</p><p id="clip-error" role="alert"></p></details>
+      <footer class="player-footer"><span>Space play / pause</span><span>R replay</span><span>← → seek 5s</span><span>N next</span><span>F stage mode</span></footer>
+    </section>
+    <aside id="section-library" class="library" aria-label="Sections and playlist">
+      <div class="library-top"><div class="library-title"><h2>Sections</h2><span id="scene-count">20 scenes · 6:04</span></div><div class="queue-tabs" aria-label="Choose which selection to edit"><button id="edit-main" aria-pressed="true">Main loop</button><button id="edit-quick" aria-pressed="false">Quick pick</button></div><p id="library-hint">Each list remembers your ticks automatically.</p><div class="selection-tools"><button id="select-all" class="quiet">All</button><button id="select-none" class="quiet">Clear</button><select id="preset" aria-label="Choose a selection preset"><option value="custom">Custom selection</option><optgroup label="Built-in"><option value="demo">Demo + summary</option><option value="architecture">Architecture walkthrough</option><option value="scaling">Scaling</option></optgroup><optgroup id="saved-presets" label="My saved selections"></optgroup></select><button id="save-selection" class="quiet" title="Save this set of ticks under a name">Save…</button></div></div>
+      <div id="chapter-list" class="chapter-list"></div>
+      <div class="queue-footer"><div><strong id="selection-count">0 selected</strong><span id="selection-duration">0:00</span></div><button id="play-selected" class="primary" disabled>▶ Play selected sections</button><button id="return-main" hidden>↩ Return to main loop</button><span class="queue-note">Starts here or at the next checked section.</span></div>
+    </aside>
+  </main>
+  <dialog id="save-selection-dialog"><h2>Save selection</h2><form id="save-selection-form"><p>Give this set of checked sections a name to load it later.</p><label>Selection name<input id="selection-name" type="text" maxlength="60" required placeholder="e.g. Short architecture talk"></label><p id="save-selection-error" role="alert"></p><div class="dialog-actions"><button id="delete-selection" type="button" hidden>Delete saved selection</button><button id="cancel-save-selection" type="button">Cancel</button><button type="submit" class="primary">Save</button></div></form></dialog>
+  <dialog id="shortcuts"><h2>Presenter shortcuts</h2><dl><dt>Space / K</dt><dd>Play or pause</dd><dt>R</dt><dd>Replay current section</dd><dt>P / N</dt><dd>Previous / next section in the active sequence</dd><dt>← / →</dt><dd>Back / forward 5 seconds within the section</dd><dt>F / Esc</dt><dd>Enter / exit stage mode</dd><dt>M</dt><dd>Mute / unmute</dd><dt>I / O</dt><dd>Mark custom clip start / end</dd></dl><p>“Play selected” continues the current checked section, or jumps to the next checked section. Quick pick has its own checkboxes and keeps the main loop intact. Repeat loops the active section or sequence.</p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+</body>
+</html>
