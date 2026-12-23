@@ -399,54 +399,54 @@ void gen_rand_1d(float *a, int n) {
 
 __attribute__((noinline))
 float process_max(float *src, float *dest, int32_t len) {
-
+  if (len <= 0) {
+    return -INFINITY;
+  }
   uint32_t vblkCnt = len; /* Loop counter */
-  size_t l = __riscv_vsetvl_e32m8(vblkCnt);
-  vfloat32m1_t vec_zero = __riscv_vfmv_v_f_f32m1(0, l);
+  size_t vl_init = __riscv_vsetvl_e32m8(vblkCnt);
+  vfloat32m1_t vec_neg_inf = __riscv_vfmv_v_f_f32m1(-INFINITY, 1);
 
   vfloat32m8_t vx, vy;
   float max_value;
   float *src_addr = src;
-  vy = __riscv_vfmv_v_f_f32m8(0, __riscv_vsetvl_e32m8(vblkCnt));
+  vy = __riscv_vfmv_v_f_f32m8(-INFINITY, vl_init);
+  size_t l;
   for (; (l = __riscv_vsetvl_e32m8(vblkCnt)) > 0; vblkCnt -= l) {
     vx = __riscv_vle32_v_f32m8(src_addr, l);
     // vx=__riscv_vfabs_v_f32m8(vx,l);
     src_addr += l;
-    vy = __riscv_vfmax_vv_f32m8(vx, vy, l);
+    vy = __riscv_vfmax_vv_f32m8_tu(vy, vx, vy, l);
   }
 
-  vblkCnt = len;
-
   vfloat32m1_t vec_max;
-  vec_max = __riscv_vfredmax_vs_f32m8_f32m1(vy, vec_zero,
-                                            __riscv_vsetvl_e32m8(vblkCnt));
+  vec_max = __riscv_vfredmax_vs_f32m8_f32m1(vy, vec_neg_inf, vl_init);
   max_value = __riscv_vfmv_f_s_f32m1_f32(vec_max);
   return max_value;
 }
 
 __attribute__((noinline))
 float process_min(float *src, float *dest, int32_t len) {
-
+  if (len <= 0) {
+    return INFINITY;
+  }
   uint32_t vblkCnt = len; /* Loop counter */
-  size_t l = __riscv_vsetvl_e32m8(vblkCnt);
-  vfloat32m1_t vec_zero = __riscv_vfmv_v_f_f32m1(0, l);
+  size_t vl_init = __riscv_vsetvl_e32m8(vblkCnt);
+  vfloat32m1_t vec_pos_inf = __riscv_vfmv_v_f_f32m1(INFINITY, 1);
 
   vfloat32m8_t vx, vy;
   float min_value;
   float *src_addr = src;
-  vy = __riscv_vfmv_v_f_f32m8(0, __riscv_vsetvl_e32m8(vblkCnt));
+  vy = __riscv_vfmv_v_f_f32m8(INFINITY, vl_init);
+  size_t l;
   for (; (l = __riscv_vsetvl_e32m8(vblkCnt)) > 0; vblkCnt -= l) {
     vx = __riscv_vle32_v_f32m8(src_addr, l);
     // vx=__riscv_vfabs_v_f32m8(vx,l);
     src_addr += l;
-    vy = __riscv_vfmin_vv_f32m8(vx, vy, l);
+    vy = __riscv_vfmin_vv_f32m8_tu(vy, vx, vy, l);
   }
 
-  vblkCnt = len;
-
   vfloat32m1_t vec_min;
-  vec_min = __riscv_vfredmin_vs_f32m8_f32m1(vy, vec_zero,
-                                            __riscv_vsetvl_e32m8(vblkCnt));
+  vec_min = __riscv_vfredmin_vs_f32m8_f32m1(vy, vec_pos_inf, vl_init);
   min_value = __riscv_vfmv_f_s_f32m1_f32(vec_min);
 
   return min_value;
@@ -498,7 +498,7 @@ int test(void) {
   int i;
   int ret = 0;
 
-  memcpy_vec(src_f32, test_data, ARRAY_ZIZE);
+  memcpy_vec(src_f32, test_data, sizeof(test_data));
 
   linear_normalization();
 
